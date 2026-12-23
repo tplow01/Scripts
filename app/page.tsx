@@ -289,7 +289,12 @@ export default function Home() {
     const onTouchStart = (e: TouchEvent) => {
       if ((e.target as Element | null)?.closest?.("[data-hold]")) e.preventDefault();
     };
-    const onContextMenu = (e: Event) => e.preventDefault();
+    // Only on touch devices (or over the hold controls): a mouse right-click
+    // on desktop must still open the browser menu, so Inspect works.
+    const onContextMenu = (e: Event) => {
+      const touchy = window.matchMedia("(pointer: coarse)").matches;
+      if (touchy || (e.target as Element | null)?.closest?.("[data-hold]")) e.preventDefault();
+    };
     document.addEventListener("touchstart", onTouchStart, { passive: false });
     document.addEventListener("contextmenu", onContextMenu);
     return () => {

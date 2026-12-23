@@ -74,6 +74,34 @@ function useViewport(): [number, number] {
   return size
 }
 
+/**
+ * Real safe-area insets in px (notch / Dynamic Island / home indicator).
+ * env() can't be read from JS directly, so measure a hidden probe element.
+ */
+function useSafeInsets(): [number, number] {
+  const [insets, setInsets] = useState<[number, number]>([0, 0])
+  useEffect(() => {
+    const probe = document.createElement('div')
+    probe.style.cssText =
+      'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+      'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)'
+    document.body.appendChild(probe)
+    const read = () => {
+      const cs = getComputedStyle(probe)
+      setInsets([parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingBottom) || 0])
+    }
+    read()
+    window.addEventListener('resize', read)
+    window.addEventListener('orientationchange', read)
+    return () => {
+      window.removeEventListener('resize', read)
+      window.removeEventListener('orientationchange', read)
+      probe.remove()
+    }
+  }, [])
+  return insets
+}
+
 export default function GameBoyShell({
   screen, onPress, onRelease, layout, onInventory, muted, onToggleMute, onOverlayChange,
 }: {
@@ -90,6 +118,7 @@ export default function GameBoyShell({
 }) {
   const [overlayKind, setOverlayKind] = useState<'social' | 'help' | null>(null)
   const [vw, vh] = useViewport()
+  const [insetTop, insetBottom] = useSafeInsets()
 
   const setOverlay = useCallback((k: 'social' | 'help' | null) => {
     setOverlayKind((prev) => {
@@ -204,7 +233,10 @@ export default function GameBoyShell({
   // ── LANDSCAPE / TABLET: LCD centre; D-pad + A/B in flanks; utilities on a
   // bottom bar (mute | SOCIALS+INVENTORY | ?) so they never overlap the game.
   if (layout === 'landscape') {
-    const utilBarH = Math.max(48, Math.min(0.14 * vh, 64))
+    const utilBarBase = Math.max(54, Math.min(0.14 * vh, 64))
+    // The home-indicator inset sits *below* the buttons: add it to the bar, don't
+    // subtract it from the buttons' 44px, or they ride up over the black strip.
+    const utilBarH = utilBarBase + insetBottom
     const safeLeft = 8
     const safeRight = 8
     // Flank width from available width, then size controls to fit inside it —
@@ -245,7 +277,7 @@ export default function GameBoyShell({
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           paddingLeft: `max(${safeLeft}px, env(safe-area-inset-left))`,
           paddingRight: `max(${safeRight}px, env(safe-area-inset-right))`,
-          paddingBottom: 'env(safe-area-inset-bottom)',
+          paddingBottom: insetBottom,
           boxSizing: 'border-box',
         }}>
           <div style={{ position: 'absolute', left: `max(${safeLeft}px, env(safe-area-inset-left))` }}>
@@ -267,19 +299,36 @@ export default function GameBoyShell({
     )
   }
 
-  // ── PORTRAIT: full-bleed LCD top 50%, flat grey deck below — controls printed
-  // straight on the shell body, no bottom bar: D-pad + A/B up top, SOCIALS +
-  // INVENTORY centred below them, mute / ? in the bottom corners.
-  const portraitDpadSize = Math.min(0.36 * vw, 150)
-  const portraitAbsSize = Math.min(0.22 * vw, 96)
-  const dmgPillWidth = Math.max(38, Math.min(0.12 * vw, 48))
-  // SOCIALS/INVENTORY sit centred in the gap between the B button and the
-  // mute/? icon row, rather than at a fixed percentage — so it stays centred
-  // in that gap as portraitAbsSize (button size) scales with viewport width.
-  const deckH = (vh - 24) * 0.5
-  const bClusterBottom = deckH * 0.12 + portraitAbsSize * 1.8
-  const iconRowTop = deckH - (6 + 44)
-  const utilityTop = (bClusterBottom + iconRowTop) / 2
+  // ── PORTRAIT: full-bleed LCD takes the top 2/3 of the viewport; the bottom
+  // third is a compact deck — D-pad left, A/B right, and one utility row
+  // (mute · SOCIALS · INVENTORY · ?) along the bottom, all on the flat shell.
+  const topPad = Math.max(24, insetTop) // grey band above the LCD (grows with a notch)
+  const utilRowH = 44 // just the buttons' own height: the row hugs the bottom edge
+  const utilBottomGap = 0 // the row sits flush with the bottom of the page area
+  // Screen = 70% of the viewport (comfortably over 2/3) minus the home-indicator zone; the deck gets
+  // exactly what's left, so the controls are sized from real space, not a guess.
+  const screenH = Math.round((vh - insetBottom) * 0.70)
+  const deckH = vh - topPad - screenH
+  const controlsMinTop = 12 // clear space between the screen's black bezel and the top of the D-pad / A
+  const controlsH = Math.max(80, deckH - insetBottom - utilBottomGap - utilRowH - 6 - controlsMinTop)
+  const portraitDpadSize = Math.min(0.36 * vw, 150, controlsH)
+  const portraitAbsSize = Math.max(44, Math.min(0.188 * vw, 83, controlsH / 1.8)) // never below the 44px tap minimum
+  // Nudge D-pad + A/B down up to 5px, but only out of genuinely spare room, so B never crowds the utility row.
+  const controlsAreaH = deckH - insetBottom - utilBottomGap - utilRowH
+  const tallestControl = Math.max(portraitDpadSize, portraitAbsSize * 1.8)
+  const controlsNudge = Math.max(0, Math.min(5, (controlsAreaH - tallestControl) / 2 - controlsMinTop - 6))
+  // A's top edge lines up with the D-pad's top edge: both clusters hang from the
+  // same line, and the pair is centred vertically as a block.
+  const controlsTopPad = Math.max(controlsMinTop, (controlsAreaH - tallestControl) / 2)
+  const dmgPillWidth = Math.max(36, Math.min(0.11 * vw, 44))
+  // Put the mute / ? icons on the same horizontal line as the SOCIALS and
+  // INVENTORY pills: DmgBtn stacks pill + label centred in a 44px box, so find
+  // the pill's centre and shift the 44px icon boxes to match it.
+  const pillH = Math.round(dmgPillWidth * 0.34)
+  const labelH = Math.max(11, Math.round(dmgPillWidth * 0.3))
+  const unitContentH = pillH + 5 + labelH
+  const pillCentreY = (Math.max(44, unitContentH) - unitContentH) / 2 + pillH / 2
+  const iconShift = Math.round(pillCentreY - 22) - 3 // optical: glyphs read low in their 44px box
   return (
     // paddingTop reserves a grey band above the LCD. A plain (non-home-screen)
     // Safari tab always paints its real status bar solid black no matter what
@@ -289,43 +338,47 @@ export default function GameBoyShell({
     // instead guarantees a visible grey band on every device regardless of
     // what Safari does with its own chrome above it, while max() still grows
     // it to cover a real notch/Dynamic Island's safe area when that's taller.
-    <div className="w-screen flex flex-col" style={{ ...rootStyle, height: '100dvh', paddingTop: 'max(24px, env(safe-area-inset-top))' }}>
-      <div style={{ height: '50%', overflow: 'hidden' }}>
+    <div className="w-screen flex flex-col" style={{ ...rootStyle, height: '100dvh', paddingTop: topPad }}>
+      <div style={{ height: screenH, flexShrink: 0, overflow: 'hidden' }}>
         {/* framePad puts a 14px black frame line above the screen content,
             closing the seam between the grey cap above and the LCD below —
             the same black the bottom bezel already uses. */}
         <ScreenModule overlay={overlay} stripHeight={24} framePad="14px 0" style={{ width: '100%', height: '100%' }}>{screen}</ScreenModule>
       </div>
-      <div style={{ flex: 1, position: 'relative' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         {/* Control clusters */}
-        <div style={{ position: 'absolute', left: '7%', top: '10%' }}>
+        <div style={{
+          flex: 1, minHeight: 0, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
+          position: 'relative', top: controlsNudge, // nudge D-pad + A/B down when there's spare room
+          padding: `${controlsTopPad}px 6% 0 7%`,
+        }}>
           <DPad size={portraitDpadSize} hold={hold} />
+          <div style={{ position: 'relative', width: portraitAbsSize * 2.1, height: portraitAbsSize * 1.8, touchAction: 'none', flexShrink: 0 }}>
+            <div style={{ position: 'absolute', top: 0, right: 0 }}><RoundBtn label="A" onPress={pressPlain} size={portraitAbsSize} /></div>
+            <div style={{ position: 'absolute', bottom: 0, left: 0 }}><RoundBtn label="B" onPress={pressPlain} size={portraitAbsSize} /></div>
+          </div>
         </div>
+        {/* Utility row: mute left · SOCIALS + INVENTORY centre · ? right */}
         <div style={{
-          position: 'absolute', right: '6%', top: '12%',
-          width: portraitAbsSize * 2.1, height: portraitAbsSize * 1.8, touchAction: 'none',
+          height: utilRowH, flexShrink: 0, position: 'relative', display: 'flex',
+          alignItems: 'flex-end', justifyContent: 'center',
+          paddingBottom: insetBottom + utilBottomGap, boxSizing: 'content-box',
+          marginBottom: -1, // labels have ~5px of slack under them; tuck down so they read as sitting on the edge, but never clipped
         }}>
-          <div style={{ position: 'absolute', top: 0, right: 0 }}><RoundBtn label="A" onPress={pressPlain} size={portraitAbsSize} /></div>
-          <div style={{ position: 'absolute', bottom: 0, left: 0 }}><RoundBtn label="B" onPress={pressPlain} size={portraitAbsSize} /></div>
-        </div>
-        {/* SOCIALS + INVENTORY centred in the gap between the B button and the mute/? row */}
-        <div style={{
-          position: 'absolute', left: 0, right: 0, top: utilityTop, transform: 'translateY(-50%)',
-          display: 'flex', justifyContent: 'center', gap: 20,
-        }}>
-          <DmgBtn label={UTILITY_LABELS.social} pillWidth={dmgPillWidth} onPress={() => onUtility('social')} />
-          <DmgBtn label={UTILITY_LABELS.inventory} pillWidth={dmgPillWidth} onPress={() => onUtility('inventory')} />
-        </div>
-        {/* Flat icons in the bottom corners */}
-        <div style={{ position: 'absolute', left: 'calc(10px + env(safe-area-inset-left))', bottom: 'calc(6px + env(safe-area-inset-bottom))' }}>
-          <FlatIconBtn ariaLabel={muted ? 'Unmute' : 'Mute'} onPress={() => onUtility('mute')}>
-            <SpeakerIcon size={20} muted={muted} />
-          </FlatIconBtn>
-        </div>
-        <div style={{ position: 'absolute', right: 'calc(10px + env(safe-area-inset-right))', bottom: 'calc(6px + env(safe-area-inset-bottom))' }}>
-          <FlatIconBtn ariaLabel="Help" onPress={() => onUtility('help')}>
-            <QuestionGlyph size={19} />
-          </FlatIconBtn>
+          <div style={{ position: 'absolute', left: 'calc(10px + env(safe-area-inset-left))', transform: `translateY(${iconShift}px)` }}>
+            <FlatIconBtn ariaLabel={muted ? 'Unmute' : 'Mute'} onPress={() => onUtility('mute')}>
+              <SpeakerIcon size={20} muted={muted} />
+            </FlatIconBtn>
+          </div>
+          <div style={{ display: 'flex', gap: 20 }}>
+            <DmgBtn label={UTILITY_LABELS.social} pillWidth={dmgPillWidth} onPress={() => onUtility('social')} />
+            <DmgBtn label={UTILITY_LABELS.inventory} pillWidth={dmgPillWidth} onPress={() => onUtility('inventory')} />
+          </div>
+          <div style={{ position: 'absolute', right: 'calc(10px + env(safe-area-inset-right))', transform: `translateY(${iconShift}px)` }}>
+            <FlatIconBtn ariaLabel="Help" onPress={() => onUtility('help')}>
+              <QuestionGlyph size={19} />
+            </FlatIconBtn>
+          </div>
         </div>
       </div>
     </div>
