@@ -74,4 +74,54 @@ describe('music', () => {
     music.setTrack('grime') // already current — must be a no-op
     expect(grime.currentTime).toBe(45)
   })
+
+  describe('screen lock / backgrounding', () => {
+    const setHidden = (hidden: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+
+    it('pauses immediately when the page is hidden, without waiting on a fade', async () => {
+      const { music } = await import('@/lib/music')
+      music.start()
+      await Promise.resolve()
+      const lofi = instances.find((a) => a.src.includes('nujabes'))!
+      expect(lofi.paused).toBe(false)
+
+      // rAF is a no-op here, like in a locked page: a fade-out would never finish.
+      setHidden(true)
+      expect(lofi.paused).toBe(true)
+      expect(lofi.volume).toBe(0)
+    })
+
+    it('resumes when the page is shown again, and stays off if it was never playing', async () => {
+      const { music } = await import('@/lib/music')
+      music.start()
+      await Promise.resolve()
+      const lofi = instances.find((a) => a.src.includes('nujabes'))!
+
+      setHidden(true)
+      setHidden(false)
+      await Promise.resolve()
+      expect(lofi.paused).toBe(false)
+
+      music.stop(true) // player left the game world
+      setHidden(true)
+      setHidden(false)
+      await Promise.resolve()
+      expect(lofi.paused).toBe(true)
+    })
+
+    it('does not resume a track the player muted', async () => {
+      const { music } = await import('@/lib/music')
+      music.start()
+      await Promise.resolve()
+      const lofi = instances.find((a) => a.src.includes('nujabes'))!
+      music.setMuted(true)
+      setHidden(true)
+      setHidden(false)
+      await Promise.resolve()
+      expect(lofi.paused).toBe(true)
+    })
+  })
 })
