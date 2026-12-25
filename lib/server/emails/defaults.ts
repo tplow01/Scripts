@@ -10,7 +10,7 @@
  * itself without him reading this file.
  */
 
-export type EmailTemplateId = 'order_confirmation' | 'order_shipped' | 'order_delivered'
+export type EmailTemplateId = 'order_confirmation' | 'order_shipped' | 'order_delivered' | 'welcome'
 
 export interface FieldSpec {
   key: string
@@ -90,6 +90,38 @@ export const TEMPLATES: TemplateSpec[] = [
       },
       { key: 'ctaLabel', label: 'Button text', default: 'Back to the world' },
       { key: 'ctaHref', label: 'Button link', default: 'https://scripts.studio' },
+      { key: 'signoff', label: 'Sign-off', default: 'Wear it loud.' },
+    ],
+  },
+  {
+    id: 'welcome',
+    name: 'Welcome',
+    when: 'Sent the moment someone joins the mailing list.',
+    fields: [
+      { key: 'subject', label: 'Subject line', default: "You're in — here's 10% off" },
+      { key: 'headline', label: 'Headline', default: "You're in." },
+      {
+        key: 'body',
+        label: 'Main paragraph',
+        multiline: true,
+        default:
+          "Welcome to SCR!PTS. You're on the list, which means new drops, restocks and the odd secret from the Basement land in your inbox before they land anywhere else.",
+      },
+      { key: 'offer', label: 'Offer line', default: "Here's 10% off your first order for showing up." },
+      {
+        key: 'codeTerms',
+        label: 'Code terms',
+        hint: '{expires} becomes the code’s expiry date, e.g. 4 October.',
+        default: 'Enter at checkout · first order only · expires {expires}',
+      },
+      { key: 'ctaLabel', label: 'Button text', default: 'Use my 10%' },
+      { key: 'listHeading', label: '"What you’ll get" heading', default: "What you'll get" },
+      {
+        key: 'listItems',
+        label: '"What you’ll get" items, one per line',
+        multiline: true,
+        default: 'Drop alerts, before anyone else\nRestocks of the ones that sold out\nThings we only tell the list',
+      },
       { key: 'signoff', label: 'Sign-off', default: 'Wear it loud.' },
     ],
   },

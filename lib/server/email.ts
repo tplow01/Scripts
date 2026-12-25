@@ -39,6 +39,8 @@ export interface OutgoingEmail {
   html: string
   /** Always send one. HTML-only mail filters badly and some clients show nothing. */
   text: string
+  /** Extra headers, e.g. List-Unsubscribe for marketing mail. Omit for transactional mail. */
+  headers?: Record<string, string>
 }
 
 export interface SendResult {
@@ -69,6 +71,7 @@ export async function sendEmail(email: OutgoingEmail): Promise<SendResult> {
       subject: email.subject,
       html: email.html,
       text: email.text,
+      headers: email.headers,
     })
     if (error) {
       console.error('[email] send rejected:', error.message)

@@ -109,3 +109,19 @@ export function shell(headline: string, body: string): string {
   </body>
 </html>`
 }
+
+/**
+ * Every marketing send (not the transactional order emails, which follow
+ * something the customer just did) needs this: a visible link, plus the headers
+ * mail clients use to offer their own one-click unsubscribe button.
+ */
+export function unsubscribeFooter(unsubscribeUrl: string): { html: string; text: string } {
+  return {
+    html: `
+      <p style="margin:12px 0 0;font-size:11px;line-height:1.7;color:${GREY};">
+        You're getting this because you joined the list.
+        <a href="${unsubscribeUrl}" style="color:${GREY};">Unsubscribe</a>
+      </p>`,
+    text: `You're getting this because you joined the list. Unsubscribe: ${unsubscribeUrl}`,
+  }
+}
