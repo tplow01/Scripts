@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Viewport } from "next";
 import { Bebas_Neue } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { CartProvider } from "@/lib/cart";
 import { ToastProvider } from "@/lib/toast";
 import CartDrawer from "@/components/CartDrawer";
@@ -68,6 +69,7 @@ export default function RootLayout({
             <CartDrawer />
           </ToastProvider>
         </CartProvider>
+        <Analytics />
       </body>
     </html>
   );
