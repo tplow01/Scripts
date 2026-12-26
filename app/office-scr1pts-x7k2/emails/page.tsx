@@ -7,6 +7,7 @@ import { TEMPLATES, type EmailTemplateId } from '@/lib/server/emails/defaults'
 import { orderConfirmationEmail } from '@/lib/server/emails/orderConfirmation'
 import { orderShippedEmail } from '@/lib/server/emails/orderShipped'
 import { orderDeliveredEmail } from '@/lib/server/emails/orderDelivered'
+import { welcomeEmail } from '@/lib/server/emails/welcome'
 import { orderMoney } from '@/lib/admin/mockOrders'
 import { LAUNCH_PRICE } from '@/lib/products'
 
@@ -41,18 +42,24 @@ const SAMPLE: AdminOrder = {
   timeline: { makingAt: null, placedAt: '2026-09-06T10:00:00Z', shippedAt: null, deliveredAt: null },
 }
 
-const BUILDERS = {
+const ORDER_BUILDERS = {
   order_confirmation: orderConfirmationEmail,
   order_shipped: orderShippedEmail,
   order_delivered: orderDeliveredEmail,
 } as const
+
+/** The welcome preview shows a sample code that expires two weeks out, like a real one. */
+const SAMPLE_EXPIRES = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
 
 export default async function EmailsPage() {
   const stored = await getAllCopy()
 
   const tabs: EmailTab[] = TEMPLATES.map((spec) => {
     const id = spec.id as EmailTemplateId
-    const mail = BUILDERS[id](SAMPLE, stored[id])
+    const mail =
+      id === 'welcome'
+        ? welcomeEmail('fan@example.com', 'SCRIPTS-K7M2', SAMPLE_EXPIRES, 'sample-token', stored[id])
+        : ORDER_BUILDERS[id](SAMPLE, stored[id])
     return {
       spec,
       initial: stored[id] ?? {},
@@ -66,8 +73,8 @@ export default async function EmailsPage() {
         Emails
       </h1>
       <p className="text-[13px] text-grey mb-8 max-w-[68ch]">
-        The three emails SCR!PTS sends. Rewrite any of them here — no code, no deploy. The preview
-        beside each one uses a sample order; the grey text in an empty field is what will send if
+        The emails SCR!PTS sends. Rewrite any of them here — no code, no deploy. The preview
+        beside each one uses a sample order or sample code; the grey text in an empty field is what will send if
         you leave it blank.
       </p>
 

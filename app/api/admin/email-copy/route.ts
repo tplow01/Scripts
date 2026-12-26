@@ -10,7 +10,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 const bodySchema = z.object({
-  template: z.enum(['order_confirmation', 'order_shipped', 'order_delivered']),
+  template: z.enum(['order_confirmation', 'order_shipped', 'order_delivered', 'welcome']),
   /** Only the fields the template actually declares; unknown keys are refused. */
   copy: z.record(z.string(), z.string().max(2000)),
 })
