@@ -110,4 +110,10 @@ describe('fetchTraffic', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     await expect(fetchTraffic(7, { fetchImpl, now: TODAY })).rejects.toThrow('Vercel rejected the access token.')
   })
+
+  it('explains a 404 as Web Analytics not being enabled', async () => {
+    const fetchImpl = (async () => new Response('{"error":{"code":"not_found"}}', { status: 404 })) as unknown as typeof fetch
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await expect(fetchTraffic(7, { fetchImpl, now: TODAY })).rejects.toThrow('not switched on')
+  })
 })

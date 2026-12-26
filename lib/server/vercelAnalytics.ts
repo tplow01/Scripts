@@ -67,7 +67,9 @@ async function query(
     throw new VercelAnalyticsError(
       res.status === 401 || res.status === 403
         ? 'Vercel rejected the access token.'
-        : 'Vercel Analytics did not answer.',
+        : res.status === 404
+          ? 'Web Analytics is not switched on for this Vercel project yet (Vercel → project → Analytics → Enable).'
+          : 'Vercel Analytics did not answer.',
       res.status,
     )
   }
