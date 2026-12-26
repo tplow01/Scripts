@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, Filter, LayoutDashboard, Mail, Package, ShoppingBag } from 'lucide-react'
+import { ArrowLeft, Filter, Globe, LayoutDashboard, Mail, Package, ShoppingBag } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { adminPath } from '@/lib/admin/config'
@@ -10,6 +10,7 @@ const NAV = [
   { href: adminPath('products'), label: 'Products', icon: Package, exact: false },
   { href: adminPath('orders'), label: 'Orders', icon: ShoppingBag, exact: false },
   { href: adminPath('funnel'), label: 'Funnel', icon: Filter, exact: false },
+  { href: adminPath('traffic'), label: 'Traffic', icon: Globe, exact: false },
   { href: adminPath('emails'), label: 'Emails', icon: Mail, exact: false },
 ]
 
