@@ -111,6 +111,9 @@ export async function POST(req: Request) {
     // Carries the visitor's analytics session id through to the webhook, so a
     // purchase event can be linked back to the funnel that led to it.
     metadata: parsed.data.analyticsSessionId ? { analytics_session_id: parsed.data.analyticsSessionId } : undefined,
+    // Lets a customer type their welcome code (SCRIPTS-XXXX) on Stripe's page.
+    // The code itself is made at signup; Stripe enforces single use and expiry.
+    allow_promotion_codes: true,
     // No accounts in SCR!PTS, so Stripe collects the email itself.
     shipping_address_collection: { allowed_countries: SHIP_TO },
     phone_number_collection: { enabled: true },

@@ -22,6 +22,8 @@ interface OrderRow {
   shipping: number | string
   /** Missing on rows read before migration 0012 has run; null never, since the column defaults to 0. */
   tax?: number | string | null
+  /** Same story as `tax`: absent until migration 0006 has run. */
+  discount?: number | string | null
   total: number | string
   status: OrderStatus
   payment_status: 'paid' | 'refunded'
@@ -61,6 +63,7 @@ export function rowToOrder(row: OrderRow): AdminOrder {
     subtotal: num(row.subtotal),
     shipping: num(row.shipping),
     tax: num(row.tax ?? 0),
+    discount: num(row.discount ?? 0),
     total: num(row.total),
     date: dayOf(row.placed_at),
     status: row.status,
@@ -159,6 +162,8 @@ export interface NewOrder {
   shipping: number
   /** What Stripe Tax added on top at checkout; 0 until the first state is registered. */
   tax: number
+  /** What a promotion code took off; 0 when none was used. */
+  discount?: number
   total: number
 }
 
@@ -215,6 +220,8 @@ export async function createPaidOrder(input: NewOrder): Promise<CreatedOrder> {
     // Once a state is registered the column has to exist: the insert then
     // fails loudly (Stripe retries) rather than quietly dropping the amount.
     ...(input.tax > 0 ? { tax: input.tax } : {}),
+    // Same reasoning: only named when a code was actually used.
+    ...(input.discount && input.discount > 0 ? { discount: input.discount } : {}),
     total: input.total,
     status: 'paid',
     payment_status: 'paid',

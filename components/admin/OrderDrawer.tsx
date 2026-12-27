@@ -99,6 +99,10 @@ export default function OrderDrawer({ order, onClose }: { order: AdminOrder; onC
             </ul>
             <div className="border-t border-grey/20 mt-3.5 pt-3 space-y-1.5 text-[12px]">
               <div className="flex justify-between text-grey"><span>Subtotal</span><span className="tabular-nums">{formatMoney(live.subtotal)}</span></div>
+              {/* Only when a promotion code was used (the welcome 10%). */}
+              {live.discount ? (
+                <div className="flex justify-between text-grey"><span>Discount</span><span className="tabular-nums">-{formatMoney(live.discount)}</span></div>
+              ) : null}
               <div className="flex justify-between text-grey"><span>Shipping</span><span className="tabular-nums">{shippingLabel(live.shipping)}</span></div>
               {/* Only when Stripe Tax charged something: zero on every order until the first state is registered. */}
               {live.tax ? (

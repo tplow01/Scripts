@@ -59,7 +59,12 @@ export interface AdminOrder {
    * until the first registration. Shown only when it is more than zero.
    */
   tax?: number
-  total: number // subtotal + shipping + tax
+  /**
+   * Money taken off with a promotion code (the welcome 10%). Absent or 0 when
+   * no code was used. Shown only when it is more than zero.
+   */
+  discount?: number
+  total: number // subtotal - discount + shipping + tax
   date: string // 'YYYY-MM-DD' (sort key)
   status: OrderStatus
   paymentStatus: 'paid' | 'refunded'
