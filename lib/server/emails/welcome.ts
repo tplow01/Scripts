@@ -46,14 +46,14 @@ export function welcomeEmail(
               </td>
             </tr>
             <tr>
-              <td style="background:${PAPER};border:3px solid ${PINK};border-top:0;padding:32px 28px 28px;">
-                <div style="font-size:30px;line-height:1.1;font-weight:bold;letter-spacing:0.02em;text-transform:uppercase;color:${INK};padding-bottom:16px;">
+              <td style="background:${PAPER};border:3px solid ${PINK};border-top:0;padding:32px 28px 28px;text-align:center;">
+                <div style="text-align:center;font-size:30px;line-height:1.1;font-weight:bold;letter-spacing:0.02em;text-transform:uppercase;color:${INK};padding-bottom:16px;">
                   ${escapeHtml(COPY.headline)}
                 </div>
-                <p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:${INK};">
+                <p style="margin:0 0 14px;text-align:center;font-size:15px;line-height:1.65;color:${INK};">
                   ${escapeHtml(COPY.body)}
                 </p>
-                <p style="margin:0 0 24px;font-size:15px;line-height:1.65;font-weight:bold;color:${INK};">
+                <p style="margin:0 0 24px;text-align:center;font-size:15px;line-height:1.65;font-weight:bold;color:${INK};">
                   ${escapeHtml(COPY.offer)}
                 </p>
                 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 28px;">
@@ -68,18 +68,18 @@ export function welcomeEmail(
                       <div style="margin:12px 0 18px;font-size:12px;color:${INK};">${escapeHtml(codeTerms)}</div>
                       <a href="${base}/inventory"
                          style="display:inline-block;background:${INK};color:${PINK};text-decoration:none;padding:14px 30px;font-size:13px;font-weight:bold;letter-spacing:0.12em;text-transform:uppercase;border:3px solid ${INK};">
-                        &#9654; ${escapeHtml(COPY.ctaLabel)}
+                        ${escapeHtml(COPY.ctaLabel)}
                       </a>
                     </td>
                   </tr>
                 </table>
-                <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:${GREY};padding-bottom:8px;">
+                <div style="text-align:center;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:${GREY};padding-bottom:8px;">
                   ${escapeHtml(COPY.listHeading)}
                 </div>
-                <div style="font-size:14px;line-height:2;color:${INK};padding-bottom:24px;">
-                  ${listItems.map((l) => `<span style="color:${PINK_DEEP};">&#9654;</span>&nbsp; ${escapeHtml(l)}`).join('<br>')}
+                <div style="text-align:center;font-size:14px;line-height:2;color:${INK};padding-bottom:24px;">
+                  ${listItems.map((l) => escapeHtml(l)).join('<br>')}
                 </div>
-                <div style="font-size:14px;font-weight:bold;color:${PINK_DEEP};">
+                <div style="text-align:center;font-size:14px;font-weight:bold;color:${PINK_DEEP};">
                   ${escapeHtml(COPY.signoff)}
                 </div>
               </td>
