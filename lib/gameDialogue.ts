@@ -69,7 +69,7 @@ export const PROMPTS: Record<string, PromptDef> = {
     pages: [
       "These just dropped this morning.",
       "I think there's only a few pairs left though.",
-      "There's so many sick pieces, I can't choose which one to get… might js have to get a few, don't tell my bank.",
+      "There's so many sick pieces, I can't choose which one to get… might just have to get a few, don't tell my bank.",
     ],
   },
   tp: {
