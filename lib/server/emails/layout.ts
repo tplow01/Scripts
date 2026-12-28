@@ -34,6 +34,7 @@ export const money = formatMoney
 /** The line-items + totals block, shared by both emails. */
 export function orderTable(order: AdminOrder): string {
   const tax = order.tax ?? 0
+  const discount = order.discount ?? 0
   const rows = order.lineItems
     .map(
       (li) => `
@@ -51,6 +52,16 @@ export function orderTable(order: AdminOrder): string {
   return `
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;margin:24px 0;">
     ${rows}
+    ${
+      discount > 0
+        ? `<tr>
+      <td style="padding:12px 0;border-bottom:1px solid ${RULE};font-size:13px;color:${INK};">Discount</td>
+      <td style="padding:12px 0;border-bottom:1px solid ${RULE};font-size:13px;color:${INK};text-align:right;white-space:nowrap;">
+        -${money(discount)}
+      </td>
+    </tr>`
+        : ''
+    }
     <tr>
       <td style="padding:12px 0;font-size:13px;color:${GREY};">Shipping</td>
       <td style="padding:12px 0;font-size:13px;color:${GREY};text-align:right;">
@@ -82,6 +93,9 @@ export function orderTableText(order: AdminOrder): string {
     (li) =>
       `  ${li.productName}${li.size ? ` · ${li.size}` : ''} ×${li.qty}   ${money(li.unitPrice * li.qty)}`,
   )
+  // Before shipping, as in the HTML: lines, then what came off, then the rest.
+  const discount = order.discount ?? 0
+  if (discount > 0) lines.push(`  Discount   -${money(discount)}`)
   lines.push(`  Shipping   ${shippingLabel(order.shipping)}`)
   // Only when something was charged: a "$0.00" tax row would raise the
   // question of why there is one.
